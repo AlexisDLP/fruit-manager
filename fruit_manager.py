@@ -1,10 +1,25 @@
-inventaire = {
-    "bananes": 120,
-    "mangues": 85,
-    "ananas": 45,
-    "noix de coco": 60,
-    "papayes": 30
-}
+import json
+
+
+def ouvrir_inventaire(path="inventaire.json"):
+    """Ouvre et retourne l'inventaire depuis `path`.
+    Si le fichier n'existe pas ou est invalide, retourne un dictionnaire vide.
+    """
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            inventaire = json.load(f)
+            return inventaire
+    except FileNotFoundError:
+        return {}
+    except json.JSONDecodeError:
+        return {}
+
+
+def ecrire_inventaire(inventaire, path="inventaire.json"):
+    """Écrit l'objet `inventaire` dans `path` au format JSON avec indentation."""
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(inventaire, f, ensure_ascii=False, indent=4)
+
 
 def afficher_inventaire(inventaire):
     """Affiche l'inventaire actuel de la plantation."""
