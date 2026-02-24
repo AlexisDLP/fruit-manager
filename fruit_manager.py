@@ -48,6 +48,7 @@ def vendre(inventaire, fruit, quantite):
         print(f"✓ {quantite} unités de {fruit} vendues.")
 
 if __name__ == "__main__":
+    inventaire = ouvrir_inventaire()
     afficher_inventaire(inventaire)        
     recolter(inventaire, "bananes", 50)
     vendre(inventaire, "bananes", 5)
