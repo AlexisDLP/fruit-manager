@@ -13,6 +13,8 @@ def ouvrir_inventaire(path="data/inventaire.json"):
         return {}
     except json.JSONDecodeError:
         return {}
+    
+
 
 
 def ecrire_inventaire(inventaire, path="inventaire.json"):
@@ -48,6 +50,20 @@ def afficher_tresorerie(tresorerie):
     print(f"trésorerie actuelle: {tresorerie} €")
 
 
+def ouvrir_prix(path="data/prix.json"):
+    """Ouvre et retourne le dictionnaire des prix depuis `path`.
+    Si le fichier n'existe pas ou est invalide, retourne un dictionnaire vide.
+    """
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            prix = json.load(f)
+            return prix
+    except FileNotFoundError:
+        return {}
+    except json.JSONDecodeError:
+        return {}
+
+
 def afficher_inventaire(inventaire):
     """Affiche l'inventaire actuel de la plantation."""
     print("inventaire actuel de la plantation")
@@ -64,11 +80,12 @@ def recolter(inventaire, fruit, quantite):
         inventaire[fruit] = quantite
         print(f"✓ Nouveau fruit '{fruit}' ajouté avec {quantite} unités.")
 
-def vendre(inventaire, fruit, quantite, tresorerie=0):
+def vendre(inventaire, fruit, quantite, tresorerie=0, prix=None):
     """Vend une certaine quantité d'un fruit de l'inventaire et met à jour la trésorerie.
 
     Retourne un tuple (inventaire, tresorerie).
-    La trésorerie augmente de 1 par unité vendue.
+    La trésorerie augmente de (prix du fruit * quantité). Si le prix est introuvable,
+    on utilise 1 € par unité par défaut.
     """
     if fruit not in inventaire:
         print(f"✗ Pas assez de {fruit} pour vendre {quantite} quantite")
@@ -78,21 +95,29 @@ def vendre(inventaire, fruit, quantite, tresorerie=0):
         return inventaire, tresorerie
     else:
         inventaire[fruit] -= quantite
-        gain = int(quantite) * 1
-        tresorerie += gain
-        print(f"✓ {quantite} unités de {fruit} vendues. +{gain} €")
+        unit_price = 1
+        if isinstance(prix, dict) and fruit in prix:
+            try:
+                unit_price = float(prix[fruit])
+            except (TypeError, ValueError):
+                unit_price = 1
+        gain = unit_price * float(quantite)
+        tresorerie = float(tresorerie) + gain
+        # Afficher avec 2 décimales si nécessaire
+        print(f"✓ {quantite} unités de {fruit} vendues. +{gain:.2f} €")
         return inventaire, tresorerie
 
 if __name__ == "__main__":
     inventaire = ouvrir_inventaire()
     tresorerie = ouvrir_tresorerie()
+    prix = ouvrir_prix()
 
     afficher_inventaire(inventaire)
     afficher_tresorerie(tresorerie)
 
     recolter(inventaire, "bananes", 50)
 
-    inventaire, tresorerie = vendre(inventaire, "bananes", 5, tresorerie)
+    inventaire, tresorerie = vendre(inventaire, "bananes", 5, tresorerie, prix=prix)
 
     # Enregistrer les changements
     ecrire_inventaire(inventaire, path="data/inventaire.json")
