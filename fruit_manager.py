@@ -1,46 +1,110 @@
 import json
+import os
 
 
-def ouvrir_inventaire(path="data/inventaire.json"):
-    """Ouvre et retourne l'inventaire depuis `path`.
-    Si le fichier n'existe pas ou est invalide, retourne un dictionnaire vide.
+# configuration
+# les chemins peuvent être personnalisés via des variables d'environnement
+DATA_DIR = os.getenv("FRUIT_DATA_DIR", "data")
+
+# exemple d'inventaire par défaut lorsque le fichier n'est pas présent
+DEFAULT_INVENTAIRE = {
+    "pommes": 0,
+    "poires": 0,
+    "bananes": 0,
+    "oranges": 0,
+    "ananas": 0,
+}
+
+# chemins par défaut vers les fichiers utilisés par le gestionnaire
+DEFAULT_PATHS = {
+    "inventaire": os.path.join(DATA_DIR, "inventaire.json"),
+    "tresorerie": os.path.join(DATA_DIR, "tresorerie.txt"),
+    "prix": os.path.join(DATA_DIR, "prix.json"),
+}
+
+
+def _ensure_file(path, default_content="", mode="w", encoding="utf-8"):
+    """S'assure que le fichier `path` existe.
+    Si le répertoire n'existe pas, il est créé.
+    Un contenu par défaut peut être écrit si le fichier est absent.
     """
+    directory = os.path.dirname(path)
+    if directory and not os.path.isdir(directory):
+        os.makedirs(directory, exist_ok=True)
+    if not os.path.exists(path):
+        with open(path, mode, encoding=encoding) as f:
+            f.write(default_content)
+
+
+def ouvrir_inventaire(path=None):
+    """Ouvre et retourne l'inventaire depuis `path`.
+    Si le chemin n'est pas fourni, on utilise la configuration par défaut.
+    Le fichier et ses répertoires sont créés avec un dictionnaire vide si
+    le fichier est absent.
+    En cas de contenu JSON invalide, on retourne un dictionnaire vide.
+    """
+    if path is None:
+        path = DEFAULT_PATHS["inventaire"]
+
+    # créer le fichier par défaut si nécessaire
+    if not os.path.exists(path):
+        _ensure_file(path, default_content=json.dumps(DEFAULT_INVENTAIRE))
+        # renvoyer un inventaire de démarrage avec quelques fruits
+        return DEFAULT_INVENTAIRE.copy()
+
     try:
         with open(path, "r", encoding="utf-8") as f:
             inventaire = json.load(f)
             return inventaire
-    except FileNotFoundError:
-        return {}
-    except json.JSONDecodeError:
+    except (FileNotFoundError, json.JSONDecodeError):
         return {}
     
 
 
 
-def ecrire_inventaire(inventaire, path="inventaire.json"):
-    """Écrit l'objet `inventaire` dans `path` au format JSON avec indentation."""
+def ecrire_inventaire(inventaire, path=None):
+    """Écrit l'objet `inventaire` dans `path` au format JSON avec indentation.
+    Si le chemin n'est pas fourni, on utilise la configuration par défaut.
+    Le répertoire parent est créé automatiquement si nécessaire.
+    """
+    if path is None:
+        path = DEFAULT_PATHS["inventaire"]
+    # s'assurer que le dossier existe
+    _ensure_file(path, default_content="{}")
     with open(path, "w", encoding="utf-8") as f:
         json.dump(inventaire, f, ensure_ascii=False, indent=4)
 
 
-def ouvrir_tresorerie(path="data/tresorerie.txt"):
+def ouvrir_tresorerie(path=None):
     """Ouvre et retourne la trésorerie (entier) depuis `path`.
-    Si le fichier n'existe pas ou est invalide, retourne 0.
+    Si le chemin n'est pas fourni, on utilise la configuration par défaut.
+    Le fichier est initialisé à "0" si absent. En cas de contenu invalide,
+    on retourne 0.
     """
+    if path is None:
+        path = DEFAULT_PATHS["tresorerie"]
+
+    if not os.path.exists(path):
+        _ensure_file(path, default_content="0")
+        return 0
+
     try:
         with open(path, "r", encoding="utf-8") as f:
             content = f.read().strip()
             if content == "":
                 return 0
             return int(content)
-    except FileNotFoundError:
-        return 0
-    except ValueError:
+    except (FileNotFoundError, ValueError):
         return 0
 
 
-def ecrire_tresorerie(tresorerie, path="data/tresorerie.txt"):
-    """Écrit la valeur de la trésorerie (entier) dans `path`."""
+def ecrire_tresorerie(tresorerie, path=None):
+    """Écrit la valeur de la trésorerie (entier) dans `path`.
+    Si le chemin n'est pas fourni, on utilise la configuration par défaut.
+    """
+    if path is None:
+        path = DEFAULT_PATHS["tresorerie"]
+    _ensure_file(path, default_content="0")
     with open(path, "w", encoding="utf-8") as f:
         f.write(str(int(tresorerie)))
 
@@ -50,17 +114,24 @@ def afficher_tresorerie(tresorerie):
     print(f"trésorerie actuelle: {tresorerie} €")
 
 
-def ouvrir_prix(path="data/prix.json"):
+def ouvrir_prix(path=None):
     """Ouvre et retourne le dictionnaire des prix depuis `path`.
-    Si le fichier n'existe pas ou est invalide, retourne un dictionnaire vide.
+    Si le chemin n'est pas fourni, on utilise la configuration par défaut.
+    Le fichier est créé avec {} si absent.
+    En cas de JSON invalide on retourne un dictionnaire vide.
     """
+    if path is None:
+        path = DEFAULT_PATHS["prix"]
+
+    if not os.path.exists(path):
+        _ensure_file(path, default_content="{}")
+        return {}
+
     try:
         with open(path, "r", encoding="utf-8") as f:
             prix = json.load(f)
             return prix
-    except FileNotFoundError:
-        return {}
-    except json.JSONDecodeError:
+    except (FileNotFoundError, json.JSONDecodeError):
         return {}
 
 
